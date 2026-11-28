@@ -20,11 +20,12 @@ if (driver === "fake" && process.env.NODE_ENV === "production") {
 const cloud = (key: string) => (driver === "cloudinary" ? required(key) : process.env[key] ?? "");
 
 export const env = {
+  
   PORT: Number(required("PORT")),
   NODE_ENV: process.env.NODE_ENV ?? "development",
   DATABASE_URL: required("DATABASE_URL"),
   RABBITMQ_URL: required("RABBITMQ_URL"),
-  CLIENT_URL: required("CLIENT_URL"), // used for CORS, no trailing slash
+  
   CAMPUS_TZ_OFFSET: tz,
   STORAGE_DRIVER: driver as "cloudinary" | "fake",
   CLOUDINARY_CLOUD_NAME: cloud("CLOUDINARY_CLOUD_NAME"),

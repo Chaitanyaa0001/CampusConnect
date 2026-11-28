@@ -19,7 +19,7 @@ async function startServer() {
     const cleanup = startCleanupJob();
 
     const server = app.listen(env.PORT, () => {
-      console.log(`Carpool service running on port ${env.PORT}`);
+      console.log(`Lost and Found service running on port ${env.PORT}`);
     });
 
     onShutdown([

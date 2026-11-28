@@ -1,0 +1,37 @@
+# Dependencies
+**/node_modules
+**/.pnpm-store
+
+# Build output
+**/dist
+**/build
+**/.next
+**/coverage
+
+# Environment files and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Git
+.git
+.gitignore
+
+# Logs
+**/*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Temporary files
+**/tmp
+**/temp
+**/*.tmp
+
+# Tests and reports (optional)
+**/coverage

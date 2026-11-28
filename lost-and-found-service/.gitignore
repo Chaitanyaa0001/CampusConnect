@@ -1,3 +1,2 @@
 .env
-/generated/prisma
-auth-sdk": "file:../../auth-sdk",
+./generated/prisma
