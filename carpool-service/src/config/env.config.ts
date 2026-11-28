@@ -16,6 +16,5 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   DATABASE_URL: required("DATABASE_URL"),
   RABBITMQ_URL: required("RABBITMQ_URL"),
-  CLIENT_URL: required("CLIENT_URL"), // used for CORS, no trailing slash
   CAMPUS_TZ_OFFSET: tz,
 };
