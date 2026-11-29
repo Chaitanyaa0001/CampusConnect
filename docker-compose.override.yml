@@ -77,6 +77,36 @@ services:
         condition: service_healthy
       # redis:
       #   condition: service_healthy
+  carpool-service:
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/carpooldb
+      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./carpool-service:/app/carpool-service
+      - /app/carpool-service/node_modules
+    command: sh -c "pnpm prisma generate && pnpm run dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbit-mq:
+        condition: service_healthy
+  lost-and-found-service:
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/lost&founddb
+      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./lost-and-found-service:/app/lost-and-found-service
+      - /app/lost-and-found-service/node_modules
+    command: sh -c "pnpm prisma generate && pnpm run dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbit-mq:
+        condition: service_healthy
 
 volumes:
   postgres_data:

@@ -26,11 +26,32 @@ services:
     environment:
       NODE_ENV: production
     restart: unless-stopped
-
+  
+  carpool-service:
+    build:
+      context: .
+      dockerfile: carpool-service/Dockerfile
+    ports:
+    - "3002:3002"
+    env_file:
+    - ./carpool-service/.env
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped
+  lost-and-found-service:
+    build:
+      context: .
+      dockerfile: lost-and-found-service/Dockerfile
+    ports:
+    - "3003:3003"
+    env_file:
+    - ./lost-and-found-service/.env
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped
 
 secrets:
   private_key:
     file: ./secrets/private_key.pem
-
   public_key:
     file: ./secrets/public_key.pem    
