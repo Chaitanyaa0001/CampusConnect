@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Local copy of the users chat needs to show a name. Filled from the USER_EMAIL_VERIFIED event
+// (and refreshed whenever the user connects). No email is stored: chat does not need it.
+model ChatUser {
+  id        String   @id // same id as the auth service
+  username  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ONE conversation per pair of users (pairKey = the two ids, sorted). Messages about a carpool ride,
+// a lost item or a project all land in that same thread and carry a small "about" reference.
+model Conversation {
+  id              String        @id @default(cuid())
+  pairKey         String        @unique
+  lastMessageAt   DateTime      @default(now())
+  lastMessageText String?
+  lastSenderId    String?
+  createdAt       DateTime      @default(now())
+  participants    Participant[]
+  messages        Message[]
+
+  @@index([lastMessageAt])
+}
+
+model Participant {
+  conversationId String
+  userId         String
+  lastReadAt     DateTime     @default(now()) // unread = messages from the other person after this
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+enum RefType {
+  CARPOOL
+  LOST_FOUND
+  PROJECT
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  text           String
+  clientMsgId    String // made by the client: a retried send cannot create a second message
+  refType        RefType?
+  refId          String?
+  refTitle       String? // label typed by the client, shown as "about ..."; the chat service cannot verify it
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, senderId, clientMsgId])
+  @@index([conversationId, createdAt])
+}
+
+// the one public room for the whole campus; old messages are deleted by jobs/cleanup.ts
+model PublicMessage {
+  id          String   @id @default(cuid())
+  senderId    String
+  senderName  String
+  text        String
+  clientMsgId String
+  createdAt   DateTime @default(now())
+
+  @@unique([senderId, clientMsgId])
+  @@index([createdAt])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// For a moderator to review. The message text is copied in, because public messages are deleted
+// after a few days and the evidence must survive that.
+model Report {
+  id           String   @id @default(cuid())
+  reporterId   String
+  targetUserId String
+  scope        String // "DM" or "PUBLIC"
+  messageId    String?
+  messageText  String?
+  reason       String
+  createdAt    DateTime @default(now())
+
+  @@index([targetUserId])
+  @@index([createdAt])
+}

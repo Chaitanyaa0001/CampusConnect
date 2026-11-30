@@ -42,7 +42,7 @@
     // "moduleDetection": "force", 
     // "skipLibCheck": true,
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "src/socket/helper.ts"],
   "exclude": ["prisma.config.ts"],
    "types": ["node", "express", "auth-sdk"]
 }
