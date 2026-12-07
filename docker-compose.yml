@@ -1,6 +1,73 @@
+# The application services. `docker compose up` also loads docker-compose.override.yml, which adds
+# Postgres, RabbitMQ and Redis and switches every service to development mode (live reload).
+#
+#   Service                  Direct port   Through the gateway (http://localhost:8080)
+#   api-gateway              8080          /health, /health/services
+#                                          (checks the access token and applies one global rate limit,
+#                                           then forwards; the services still check the token themselves)
+#   auth-service             3000          /api/v1/auth, /api/v1/jwks
+#   user-service             3001          /api/v1/profile
+#   carpool-service          3002          /api/v1/carpool
+#   lost-and-found-service   3003          /api/v1/lost-found
+#   collab-service           3004          /api/v1/projects
+#   chat-service             3005          /api/v1/chat   (Socket.IO path: /api/v1/chat/socket.io)
+#
+# Every image runs `prisma migrate deploy` before it starts (see the Dockerfiles).
+# PORT is set here, so it always matches the published port whatever the service's .env says.
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+
+x-common-env: &common-env
+  NODE_ENV: production
+  # where the SDK fetches the public keys that verify access tokens
+  AUTH_JWKS_URI: http://auth-service:3000/api/v1/jwks
+  # browser origins allowed in production (config/cors.ts in every service); comma-separated
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+
+x-healthcheck: &healthcheck
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 60s
+
 services:
+  api-gateway:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      # used only for the CORS headers on answers the gateway writes itself (401, 429, 502)
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      # requests per minute per user (per IP without a valid token)
+      GATEWAY_RATE_LIMIT: ${GATEWAY_RATE_LIMIT:-300}
+      # 0 = clients reach the gateway directly. Set 1 when ONE load balancer / nginx is in front.
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      AUTH_SERVICE_URL: http://auth-service:3000
+      USER_SERVICE_URL: http://user-service:3001
+      CARPOOL_SERVICE_URL: http://carpool-service:3002
+      LOST_FOUND_SERVICE_URL: http://lost-and-found-service:3003
+      COLLAB_SERVICE_URL: http://collab-service:3004
+      CHAT_SERVICE_URL: http://chat-service:3005
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+    # started, not healthy: the gateway comes up even if one service is broken, and answers 502 for it
+    depends_on:
+      - auth-service
+      - user-service
+      - carpool-service
+      - lost-and-found-service
+      - collab-service
+      - chat-service
+
   auth-service:
-  
+    <<: *service-defaults
     build:
       context: .
       dockerfile: auth-service/Dockerfile
@@ -10,12 +77,16 @@ services:
       - ./auth-service/.env
     secrets:
       - private_key
-      - public_key  
+      - public_key
     environment:
-      NODE_ENV: production
-    restart: unless-stopped
+      <<: *common-env
+      PORT: 3000
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/v1/auth/health"]
 
   user-service:
+    <<: *service-defaults
     build:
       context: .
       dockerfile: User-service/Dockerfile
@@ -24,34 +95,81 @@ services:
     env_file:
       - ./User-service/.env
     environment:
-      NODE_ENV: production
-    restart: unless-stopped
-  
+      <<: *common-env
+      PORT: 3001
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/api/v1/profile/health"]
+
   carpool-service:
+    <<: *service-defaults
     build:
       context: .
       dockerfile: carpool-service/Dockerfile
     ports:
-    - "3002:3002"
+      - "3002:3002"
     env_file:
-    - ./carpool-service/.env
+      - ./carpool-service/.env
     environment:
-      NODE_ENV: production
-    restart: unless-stopped
+      <<: *common-env
+      PORT: 3002
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/api/v1/carpool/health"]
+
   lost-and-found-service:
+    <<: *service-defaults
     build:
       context: .
       dockerfile: lost-and-found-service/Dockerfile
     ports:
-    - "3003:3003"
+      - "3003:3003"
     env_file:
-    - ./lost-and-found-service/.env
+      - ./lost-and-found-service/.env
     environment:
-      NODE_ENV: production
-    restart: unless-stopped
+      <<: *common-env
+      PORT: 3003
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/api/v1/lost-found/health"]
+
+  collab-service:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: project-collabration-service/Dockerfile
+    ports:
+      - "3004:3004"
+    env_file:
+      # optional: this service needs no secrets, everything can come from `environment`
+      - path: ./project-collabration-service/.env
+        required: false
+    environment:
+      <<: *common-env
+      PORT: 3004
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/api/v1/projects/health"]
+
+  chat-service:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: chat-service/Dockerfile
+    ports:
+      - "3005:3005"
+    env_file:
+      - path: ./chat-service/.env
+        required: false
+    environment:
+      <<: *common-env
+      PORT: 3005
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/api/v1/chat/health"]
 
 secrets:
   private_key:
     file: ./secrets/private_key.pem
   public_key:
-    file: ./secrets/public_key.pem    
+    file: ./secrets/public_key.pem

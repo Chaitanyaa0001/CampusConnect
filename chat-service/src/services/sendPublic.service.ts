@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../utils/prisma.client.js";
 import { publicSelect } from "../types/messageDto.js";
 

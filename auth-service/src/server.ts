@@ -1,8 +1,8 @@
 import "dotenv/config"; // first line: AUTH_CONFIG from @auth-sdk reads process.env the moment it is imported
-import app from "./app";
-import { env } from "./config/env.config";
+import app from "./app.js";
+import { env } from "./config/env.config.js";
 import { connectRabbitMQ, onShutdown } from "events-sdk";
-import { startConsumer } from "./events/consumer";
+import { startConsumer } from "./events/consumer.js";
 import { prisma } from "./lib/prisma.js";
 import { startCleanupJob } from "./jobs/cleanup.js";
 import { startOutboxRelay } from "./jobs/relay.js";

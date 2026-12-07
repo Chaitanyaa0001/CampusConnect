@@ -18,7 +18,7 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   DATABASE_URL: required("DATABASE_URL"),
   RABBITMQ_URL: required("RABBITMQ_URL"),
-  CLIENT_URL: required("CLIENT_URL"), // used for CORS (REST and sockets), no trailing slash
+  CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:3000", // the frontend; CORS itself is in config/cors.ts
   PUBLIC_RETENTION_DAYS: positiveInt("PUBLIC_RETENTION_DAYS", 3), // how long public room messages are kept
   MAX_SOCKETS_PER_USER: positiveInt("MAX_SOCKETS_PER_USER", 5), // tabs/devices per user, per replica
 };

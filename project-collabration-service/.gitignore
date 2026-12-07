@@ -1,7 +1,4 @@
-
-./generated
+/src/generated/prisma
 .env
-./node_modules
-./agents
-./claude
-./windsurf
+/node_modules
+dist

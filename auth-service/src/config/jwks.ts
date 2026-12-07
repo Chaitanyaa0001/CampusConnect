@@ -1,5 +1,5 @@
 import rsaPemToJwk from "rsa-pem-to-jwk";
-import { KEY_ID, PUBLIC_KEY } from "./keys";
+import { KEY_ID, PUBLIC_KEY } from "./keys.js";
 
 const jwk = rsaPemToJwk(
   PUBLIC_KEY,

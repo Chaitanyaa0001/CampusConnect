@@ -2,7 +2,7 @@ import type { Socket } from "socket.io";
 import type { z } from "zod";
 import type { TokenPayload } from "auth-sdk";
 import { AppError } from "../error/AppError.js";
-import { socketLimiter } from "../middleware/rateLimit.js";
+import { socketLimiter } from "../middleware/rate.limit.js";
 
 export type SocketUser = { userId: string; username: string };
 
@@ -32,7 +32,10 @@ export const onEvent = <T>(
   limit: { max: number; windowMs: number },
   handler: (user: SocketUser, payload: T) => Promise<unknown>
 ) => {
-  socket.on(event, async (raw: unknown, ack?: unknown) => {
+  socket.on(event, async (first?: unknown, second?: unknown) => {
+    // An event with no payload (public:join, public:leave) is sent as emit(event, ack):
+    // the callback then arrives as the FIRST argument, so look for it in both places.
+    const [raw, ack] = typeof first === "function" ? [undefined, first] : [first, second];
     const reply = (res: Ack) => {
       if (typeof ack === "function") (ack as (r: Ack) => void)(res);
     };

@@ -2,16 +2,17 @@ import type http from "node:http";
 import { Server } from "socket.io";
 import { authenticateSocket, disconnectOnExpiry } from "auth-sdk";
 import { env } from "../config/env.config.js";
+import { corsOptions } from "../config/cors.js";
 import { upsertChatUser } from "../services/chatUser.service.js";
-import { getSocketUser, userRoom } from "../socket/helper.js";
+import { getSocketUser, userRoom } from "./helper.js";
 import { release, tryAcquire } from "./connections.js";
-import { registerDmHandlers } from "../socket/dmHandler.js";
-import { registerPublicHandlers } from "../socket/publicHandler.js";
+import { registerDmHandlers } from "./dmHandler.js";
+import { registerPublicHandlers } from "./publicHandler.js";
 
 export const createSocketServer = (httpServer: http.Server) => {
   const io = new Server(httpServer, {
     path: "/api/v1/chat/socket.io", // under /api/v1/chat/, so one nginx location serves REST and sockets
-    cors: { origin: env.CLIENT_URL },
+    cors: corsOptions, // same rule as REST: see config/cors.ts
     // websocket only: no long-polling fallback, so no sticky sessions are needed when you run several replicas.
     // The client must also set transports: ["websocket"].
     transports: ["websocket"],

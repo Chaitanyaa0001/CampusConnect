@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Request, Response, NextFunction } from "express";
-import { AppError } from "../error/AppError";
+import { AppError } from "../error/AppError.js";
 
 // lowercased + validated: "A@x.com" and "a@x.com" must be the same account
 const email = z.string().trim().toLowerCase().email("Invalid email").max(254);

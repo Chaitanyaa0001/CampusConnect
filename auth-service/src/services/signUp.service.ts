@@ -1,9 +1,9 @@
 
-import { prisma } from "../lib/prisma";
-import { AppError } from "../error/AppError";
-import {  hashPassword, hashToken } from "../utils/hashPass";
+import { prisma } from "../lib/prisma.js";
+import { AppError } from "../error/AppError.js";
+import {  hashPassword, hashToken } from "../utils/hashPass.js";
 import crypto from 'crypto'
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 
 
 export const signupService = async (email: string, username: string, password: string) => {

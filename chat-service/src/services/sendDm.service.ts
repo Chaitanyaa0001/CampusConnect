@@ -1,9 +1,9 @@
-import { Prisma } from "../generated/prisma/client";
-import type { RefType } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
+import type { RefType } from "../generated/prisma/client.js";
 import { prisma } from "../utils/prisma.client.js";
 import { AppError } from "../error/AppError.js";
-import { pairKey } from "./pairKey.js";
-import { dmSelect } from "./messageDto.js";
+import { pairKey } from "../types/pairkey.js";
+import { dmSelect } from "../types/messageDto.js";
 
 export interface SendDmInput {
   toUserId: string;

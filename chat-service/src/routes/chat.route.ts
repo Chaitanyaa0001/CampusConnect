@@ -8,7 +8,7 @@ import {
   userIdParamSchema,
   validate,
 } from "../validator/chat.validator.js";
-import { readLimiter, reportLimiter } from "../middleware/rateLimit.js";
+import { readLimiter, reportLimiter } from "../middleware/rate.limit.js";
 import { listConversationsController } from "../controllers/listConversations.controller.js";
 import { getDmHistoryController } from "../controllers/getDmHistory.controller.js";
 import { listPublicController } from "../controllers/listPublic.controller.js";

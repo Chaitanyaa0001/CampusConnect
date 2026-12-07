@@ -1,4 +1,4 @@
-import { env } from "./env.config";
+import { env } from "./env.config.js";
 
 export const REFRESH_COOKIE = "refreshToken";
 export const refreshCookieOptions = {

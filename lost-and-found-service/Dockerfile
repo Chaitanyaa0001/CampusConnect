@@ -1,6 +1,6 @@
 FROM node:22-alpine
 
-RUN apk add --no-cache openssl && npm install -g pnpm
+RUN apk add --no-cache openssl && npm install -g pnpm@10.33.0
 
 WORKDIR /app
 
@@ -27,4 +27,5 @@ RUN pnpm prisma generate
 RUN pnpm run build
 
 EXPOSE 3003
-CMD ["node", "dist/server.js"]
+# Apply pending migrations, then start. `exec` makes node PID 1 so SIGTERM reaches it (graceful shutdown).
+CMD ["sh", "-c", "pnpm prisma migrate deploy && exec node dist/server.js"]

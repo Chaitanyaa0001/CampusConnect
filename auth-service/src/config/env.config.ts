@@ -8,7 +8,7 @@ const required = (key: string) => {
 };
 
 export const env = {
-  PORT: Number(process.env.PORT) || 3000,
+  PORT: Number.parseInt(process.env.PORT ?? "", 10) || 3000,
   DATABASE_URL: required("DATABASE_URL"),
   BREVO_API_KEY: required("BREVO_API_KEY"),
   MAIL_FROM_NAME: required("MAIL_FROM_NAME"),

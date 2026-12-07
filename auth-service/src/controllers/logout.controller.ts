@@ -1,7 +1,7 @@
 import { Request, Response }from "express";
-import { catchAsync } from "../error/tryCatchAsync";
-import { logoutService } from "../services/logout.service";
-import { REFRESH_COOKIE, refreshCookieOptions } from "../config/cookie";
+import { catchAsync } from "../error/tryCatchAsync.js";
+import { logoutService } from "../services/logout.service.js";
+import { REFRESH_COOKIE, refreshCookieOptions } from "../config/cookie.js";
 
 export const logoutController = catchAsync(async (req: Request, res: Response) => {
   const token = req.cookies[REFRESH_COOKIE];

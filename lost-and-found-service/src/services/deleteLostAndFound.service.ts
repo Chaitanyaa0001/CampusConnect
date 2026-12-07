@@ -1,5 +1,5 @@
 import { ROUTING_KEY } from "events-sdk";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../utils/prisma.client.js";
 import { AppError } from "../error/AppError.js";
 import { removeImage } from "../utils/imagestorage.js";

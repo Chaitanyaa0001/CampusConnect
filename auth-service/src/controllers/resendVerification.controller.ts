@@ -1,5 +1,5 @@
-import { catchAsync } from "../error/tryCatchAsync";
-import { resendVerificationService } from "../services/resendVerification.service";
+import { catchAsync } from "../error/tryCatchAsync.js";
+import { resendVerificationService } from "../services/resendVerification.service.js";
 import { publishEvent, ROUTING_KEY } from "events-sdk";
 import {Request, Response} from "express";
 

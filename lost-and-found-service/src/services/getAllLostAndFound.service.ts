@@ -1,4 +1,4 @@
-import type { Prisma } from "../generated/prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../utils/prisma.client.js";
 import { itemSelect } from "../types/itemSelect.js";
 import { dayRange } from "../utils/dayRange.js";

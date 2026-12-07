@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { getJWKS } from "../controllers/jwks.controller";
-import { JWKS } from "../config/jwks";
+import { getJWKS } from "../controllers/jwks.controller.js";
+import { JWKS } from "../config/jwks.js";
 
 const router = Router();
 

@@ -1,5 +1,5 @@
 import { publishEvent } from "events-sdk";
-import { prisma } from "../lib/prisma";
+import { prisma } from "../lib/prisma.js";
 
 const BATCH = 20;
 const MAX_ATTEMPTS = 10;

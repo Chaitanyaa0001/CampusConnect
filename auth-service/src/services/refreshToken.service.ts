@@ -1,7 +1,7 @@
-import { prisma } from "../lib/prisma";
-import { AppError } from "../error/AppError";
-import { hashToken } from "../utils/hashPass";
-import { verifyRefreshToken, generateAccessToken, generateRefreshToken } from "../utils/generateToken";
+import { prisma } from "../lib/prisma.js";
+import { AppError } from "../error/AppError.js";
+import { hashToken } from "../utils/hashPass.js";
+import { verifyRefreshToken, generateAccessToken, generateRefreshToken } from "../utils/generateToken.js";
 
 export const refreshTokenService = async (token: string) => {
   const payload = verifyRefreshToken(token);

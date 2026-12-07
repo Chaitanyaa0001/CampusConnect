@@ -1,19 +1,35 @@
 import express from "express";
 import cors from "cors";
-import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import { corsOptions } from "./config/cors.js";
+import projectRoutes from "./routes/projects.route.js";
+import { prisma } from "./utils/prisma.client.js";
+import { globalErrorHandler } from "./error/errorHandler.js";
 
-import  projectroutes from "./routes/projectsWrapper.route.js"
 const app = express();
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cors());
-app.use(cookieParser());
+app.set("trust proxy", 1);
+app.use(helmet());
+app.use(cors(corsOptions)); // one shared rule for every service: see config/cors.ts
+app.use(express.json({ limit: "10kb" }));
 
-app.use("/projects", projectroutes);
-
-app.get("/", (req, res) => {
-    res.send("Hello, Project Service!");
+// liveness: the process is up
+app.get("/api/v1/projects/health", (_req, res) => res.status(200).json({ status: "ok" }));
+// readiness: the database answers (use this one for ECS / load balancer checks)
+app.get("/api/v1/projects/ready", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({ status: "ready" });
+  } catch {
+    return res.status(503).json({ status: "not ready" });
+  }
 });
+
+// health/ready are registered BEFORE this so they are not caught by authenticate.
+// Was "/projects": now under /api/v1 like every other service.
+app.use("/api/v1/projects", projectRoutes);
+
+app.use((_req, res) => res.status(404).json({ success: false, message: "Not found" }));
+app.use(globalErrorHandler); // must be LAST
 
 export default app;

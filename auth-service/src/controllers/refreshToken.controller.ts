@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
 
-import { catchAsync } from "../error/tryCatchAsync";
-import { AppError } from "../error/AppError";
-import { refreshTokenService } from "../services/refreshToken.service";
-import { REFRESH_COOKIE, refreshCookieOptions, REFRESH_MAX_AGE } from "../config/cookie";
+import { catchAsync } from "../error/tryCatchAsync.js";
+import { AppError } from "../error/AppError.js";
+import { refreshTokenService } from "../services/refreshToken.service.js";
+import { REFRESH_COOKIE, refreshCookieOptions, REFRESH_MAX_AGE } from "../config/cookie.js";
 
 export const refreshTokenController = catchAsync(async (req: Request, res: Response) => {
   const old = req.cookies[REFRESH_COOKIE];

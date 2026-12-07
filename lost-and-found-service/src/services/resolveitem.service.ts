@@ -1,4 +1,4 @@
-import { Prisma } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../utils/prisma.client.js";
 import { AppError } from "../error/AppError.js";
 import { itemSelect } from "../types/itemSelect.js";

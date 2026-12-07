@@ -1,57 +1,56 @@
-import { prisma } from "../utils/prisma.js";
-import {IGetProjectFilters} from '../interface/IProjectsInput.js'
+import type { Prisma } from "../generated/prisma/client.js";
+import { prisma } from "../utils/prisma.client.js";
+import { projectSelect } from "../types/projectSelect.js";
+import type { ListProjectsQuery } from "../validator/validator.js";
 
-export const getAllProjectsService = async ({search,status,page = 1,limit = 10,}: IGetProjectFilters) => {
-    const where: any = {};
-    if (search) {
-        where.OR = [
-            {
-                title: {
-                    contains: search,
-                    mode: "insensitive",
-                },
-            },
-            {
-                description: {
-                    contains: search,
-                    mode: "insensitive",
-                },
-            },
+const paginate = (total: number, page: number, limit: number) => ({
+  total,
+  page,
+  limit,
+  totalPages: Math.ceil(total / limit),
+  hasNext: page * limit < total,
+  hasPrev: page > 1,
+});
 
-        ];
-    }
-    if (status) {
-        where.status = status;
-    }
-    const skip =
-        (page - 1) * limit;
-    const total =
-        await prisma.project.count({
-            where,
-        });
+export const listProjectsService = async ({ search, status, page, limit }: ListProjectsQuery) => {
+  const where: Prisma.ProjectWhereInput = {
+    ...(status ? { status } : {}),
+    ...(search
+      ? {
+          OR: [
+            { title: { contains: search, mode: "insensitive" } },
+            { description: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
 
-    const projects =
-        await prisma.project.findMany({
-            where,
-            skip,
-            take: limit,
-            orderBy: {
-                createdAt: "desc",
-            },
-        });
-    return {projects,
-        pagination: {
-            total,
-            page,
-            limit,
-            totalPages:
-                Math.ceil(
-                    total / limit
-                ),
-            hasNext:
-                page * limit < total,
-            hasPrev:
-                page > 1,
-        },
-    };
+  const [total, projects] = await prisma.$transaction([
+    prisma.project.count({ where }),
+    prisma.project.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: projectSelect,
+    }),
+  ]);
+
+  return { projects, pagination: paginate(total, page, limit) };
+};
+
+export const listMyProjectsService = async (userId: string, page: number, limit: number) => {
+  const where = { userId };
+  const [total, projects] = await prisma.$transaction([
+    prisma.project.count({ where }),
+    prisma.project.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: projectSelect,
+    }),
+  ]);
+
+  return { projects, pagination: paginate(total, page, limit) };
 };

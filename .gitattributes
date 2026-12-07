@@ -1,0 +1,10 @@
+# Always check files out with Unix line endings, also on Windows.
+# These files are copied into Linux containers; Windows line endings (CRLF) break shell commands,
+# SQL init scripts and PEM keys there.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

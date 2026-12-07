@@ -1,4 +1,4 @@
-import { prisma } from "../lib/prisma";
+import { prisma } from "../lib/prisma.js";
 
 // NOTE: every replica runs this. Harmless for now (deletes are idempotent);
 // move it to one scheduled task if you run many replicas.

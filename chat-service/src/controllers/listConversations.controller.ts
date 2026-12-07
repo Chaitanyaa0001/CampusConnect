@@ -3,7 +3,7 @@ import { requireUser } from "auth-sdk";
 import { catchAsync } from "../error/tryCatchAsync.js";
 import { getValid } from "../validator/chat.validator.js";
 import type { ListConversationsQuery } from "../validator/chat.validator.js";
-import { listConversationsService } from "../services/listConversations.service.js";
+import { listConversationsService } from "../services/listConversation.service.js";
 
 export const listConversationsController = catchAsync(async (req: Request, res: Response) => {
   const { userId } = requireUser(req);

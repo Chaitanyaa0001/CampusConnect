@@ -3,7 +3,7 @@ import { requireUser } from "auth-sdk";
 import { catchAsync } from "../error/tryCatchAsync.js";
 import { getValid } from "../validator/chat.validator.js";
 import type { DmHistoryQuery, UserIdParam } from "../validator/chat.validator.js";
-import { getDmHistoryService } from "../services/getDmHistory.service.js";
+import { getDmHistoryService } from "../services/getDmhistory.service.js";
 
 export const getDmHistoryController = catchAsync(async (req: Request, res: Response) => {
   const { userId } = requireUser(req);

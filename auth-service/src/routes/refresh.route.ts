@@ -1,6 +1,6 @@
 import { Express, Router } from "express";
-import {refreshTokenController} from "../controllers/refreshToken.controller";
-import { refreshLimiter } from "../middleware/rateLimit";
+import {refreshTokenController} from "../controllers/refreshToken.controller.js";
+import { refreshLimiter } from "../middleware/rateLimit.js";
 
 const router  = Router();
 

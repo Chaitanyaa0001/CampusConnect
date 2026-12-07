@@ -1,5 +1,5 @@
-import { brevoClient } from "../lib/brevo.client";
-import { env } from "../config/env.config";
+import { brevoClient } from "../lib/brevo.client.js";
+import { env } from "../config/env.config.js";
 
 export const sendEmailService = async (toEmail: string,token: string) => {
   // Add at the very top of sendEmailService in services/sendEmail.service.ts, after `const url = ...`.

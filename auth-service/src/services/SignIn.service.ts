@@ -1,7 +1,7 @@
-import { prisma } from "../lib/prisma";
-import { AppError } from "../error/AppError";
-import { generateAccessToken, generateRefreshToken } from "../utils/generateToken";
-import { comparePassword, hashToken, DUMMY_HASH } from "../utils/hashPass";
+import { prisma } from "../lib/prisma.js";
+import { AppError } from "../error/AppError.js";
+import { generateAccessToken, generateRefreshToken } from "../utils/generateToken.js";
+import { comparePassword, hashToken, DUMMY_HASH } from "../utils/hashPass.js";
 
 export const signinService = async (email: string, password: string) => {
   const user = await prisma.user.findUnique({ where: { email } });

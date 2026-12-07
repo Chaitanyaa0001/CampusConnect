@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { env } from "./config/env.config.js";
+import { corsOptions } from "./config/cors.js";
 import chatRoutes from "./routes/chat.route.js";
 import { prisma } from "./utils/prisma.client.js";
 import { globalErrorHandler } from "./error/errorHandler.js";
@@ -10,7 +10,7 @@ const app = express();
 
 app.set("trust proxy", 1);
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_URL })); // Bearer tokens, no cookies, so no `credentials`
+app.use(cors(corsOptions)); // one shared rule for every service: see config/cors.ts
 app.use(express.json({ limit: "10kb" }));
 
 // liveness: the process is up

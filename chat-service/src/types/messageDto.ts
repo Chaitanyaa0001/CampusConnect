@@ -1,4 +1,4 @@
-import type { Prisma, RefType } from "../generated/prisma/client";
+import type { Prisma, RefType } from "../generated/prisma/client.js";
 
 // What a message looks like to the client. Nothing internal is selected.
 export const dmSelect = {

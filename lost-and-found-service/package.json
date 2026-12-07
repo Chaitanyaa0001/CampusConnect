@@ -1,7 +1,8 @@
 {
   "name": "lost-and-found-service",
   "version": "1.0.0",
-  "main": "server.js",
+  "main": "dist/server.js",
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "test": "echo \"Error: no test specified\" && exit 1",

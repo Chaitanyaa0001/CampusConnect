@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { catchAsync } from "../error/tryCatchAsync";
-import { signupService } from "../services/signUp.service";
+import { catchAsync } from "../error/tryCatchAsync.js";
+import { signupService } from "../services/signUp.service.js";
 import { publishEvent, ROUTING_KEY } from "events-sdk";
 
 export const signupController = catchAsync(async (req: Request, res: Response) => {

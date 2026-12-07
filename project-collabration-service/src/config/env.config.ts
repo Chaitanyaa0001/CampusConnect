@@ -1,8 +1,15 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+const required = (key: string) => {
+  const v = process.env[key];
+  if (!v) throw new Error(`Missing ${key} environment variable`);
+  return v;
+};
+
 export const env = {
-    PORT: (process.env.PORT)?? (() => { throw new Error("Missing PORT environment variable") })(),
-    DATABASE_URL: (process.env.DATABASE_URL)?? (() => { throw new Error("Missing Postgress URL environment variable") })(),
-    RABBITMQ_URL: (process.env.RABBITMQ_URL)?? (() => { throw new Error("Missing RABBITMQ_URL environment variable") })(),
-}
+  PORT: Number.parseInt(process.env.PORT ?? "", 10) || 3004,
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  DATABASE_URL: required("DATABASE_URL"),
+  RABBITMQ_URL: required("RABBITMQ_URL"),
+};

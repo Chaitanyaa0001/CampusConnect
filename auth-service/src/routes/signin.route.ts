@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { signinController } from "../controllers/SignIn.controller";
-import { signinSchema, validateSchema } from "../validator/auth.vaidator";
-import { authLimiter } from "../middleware/rateLimit";
+import { signinController } from "../controllers/SignIn.controller.js";
+import { signinSchema, validateSchema } from "../validator/auth.vaidator.js";
+import { authLimiter } from "../middleware/rateLimit.js";
 
 const router = Router();
 

@@ -8,11 +8,11 @@
  *
  * 🟢 You can import this file directly.
  */
-export type * from './models/ChatUser'
-export type * from './models/Conversation'
-export type * from './models/Participant'
-export type * from './models/Message'
-export type * from './models/PublicMessage'
-export type * from './models/Block'
-export type * from './models/Report'
-export type * from './commonInputTypes'
+export type * from './models/ChatUser.js'
+export type * from './models/Conversation.js'
+export type * from './models/Participant.js'
+export type * from './models/Message.js'
+export type * from './models/PublicMessage.js'
+export type * from './models/Block.js'
+export type * from './models/Report.js'
+export type * from './commonInputTypes.js'

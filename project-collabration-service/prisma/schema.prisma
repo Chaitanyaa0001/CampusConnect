@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -25,10 +20,28 @@ model Project {
   requiredSkills String[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+
+  @@index([userId, createdAt]) // GET /me
+  @@index([status, createdAt]) // GET / filtered by status, newest first
 }
 
 enum ProjectStatus {
   IDEA_VALIDATION
   BUILDING_MVP
   COMPLETED
+}
+
+// Written in the SAME transaction as the project, then published to RabbitMQ by outbox/relay.ts
+// (same pattern as the carpool and lost-and-found services). The user service counts projects
+// from these events, so a project can never exist without its event.
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  routingKey  String
+  payload     Json
+  attempts    Int       @default(0)
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
 }

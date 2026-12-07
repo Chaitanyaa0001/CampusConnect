@@ -1,3 +1,29 @@
+# Development additions, loaded automatically by `docker compose up`:
+#  - Postgres (one database per service, created by docker/postgres/init.sql), RabbitMQ, Redis
+#  - every service: source mounted from this folder, live reload, NODE_ENV=development
+#
+# Start-up of each service: prisma generate -> prisma migrate deploy -> dev server.
+# `migrate deploy` applies the migrations in prisma/migrations and never asks a question, so it is
+# safe at container start. To CREATE a migration after changing a schema, run this in a terminal:
+#   docker compose exec <service> pnpm prisma migrate dev --name <what_changed>
+
+x-dev-env: &dev-env
+  NODE_ENV: development
+  RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
+  REDIS_URL: redis://redis:6379
+
+x-dev-command: &dev-command
+  command: sh -c "pnpm prisma generate && pnpm prisma migrate deploy && exec pnpm run dev"
+
+x-dev-depends: &dev-depends
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbit-mq:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   rabbit-mq:
     image: rabbitmq:3-management
@@ -24,7 +50,8 @@ services:
       POSTGRES_PASSWORD: Chaitanya@123
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # runs once, on an empty volume: creates authdb, userdb, carpooldb, lostfounddb, chatdb, collabdb
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U Chaitanya -d postgres"]
       interval: 5s
@@ -42,71 +69,73 @@ services:
       timeout: 3s
       retries: 10
 
-  auth-service:
+  api-gateway:
     environment:
       NODE_ENV: development
-      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/authdb
-      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
+      # shared rate-limit counters (without it the gateway counts in its own memory)
       REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./api-gateway:/app/api-gateway
+      - /app/api-gateway/node_modules
+    command: pnpm run dev
+
+  auth-service:
+    <<: [*dev-command, *dev-depends]
+    environment:
+      <<: *dev-env
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/authdb
     volumes:
       - ./auth-service:/app/auth-service
       - /app/auth-service/node_modules
-    command: sh -c "pnpm prisma generate && pnpm run dev"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbit-mq:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
 
   user-service:
+    <<: [*dev-command, *dev-depends]
     environment:
-      NODE_ENV: development
+      <<: *dev-env
       DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/userdb
-      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
-      REDIS_URL: redis://redis:6379
     volumes:
       - ./User-service:/app/User-service
       - /app/User-service/node_modules
-    command: sh -c "pnpm prisma generate && pnpm run dev"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbit-mq:
-        condition: service_healthy
-      # redis:
-      #   condition: service_healthy
+
   carpool-service:
+    <<: [*dev-command, *dev-depends]
     environment:
-      NODE_ENV: development
+      <<: *dev-env
       DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/carpooldb
-      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
-      REDIS_URL: redis://redis:6379
     volumes:
       - ./carpool-service:/app/carpool-service
       - /app/carpool-service/node_modules
-    command: sh -c "pnpm prisma generate && pnpm run dev"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbit-mq:
-        condition: service_healthy
+
   lost-and-found-service:
+    <<: [*dev-command, *dev-depends]
     environment:
-      NODE_ENV: development
-      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/lost&founddb
-      RABBITMQ_URL: amqp://guest:guest@rabbit-mq:5672
-      REDIS_URL: redis://redis:6379
+      <<: *dev-env
+      # was "lost&founddb": an "&" in a database name has to be escaped everywhere it is used
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/lostfounddb
     volumes:
       - ./lost-and-found-service:/app/lost-and-found-service
       - /app/lost-and-found-service/node_modules
-    command: sh -c "pnpm prisma generate && pnpm run dev"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbit-mq:
-        condition: service_healthy
+
+  collab-service:
+    <<: [*dev-command, *dev-depends]
+    environment:
+      <<: *dev-env
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/collabdb
+    volumes:
+      - ./project-collabration-service:/app/project-collabration-service
+      - /app/project-collabration-service/node_modules
+
+  chat-service:
+    <<: [*dev-command, *dev-depends]
+    environment:
+      <<: *dev-env
+      DATABASE_URL: postgresql://Chaitanya:Chaitanya%40123@postgres:5432/chatdb
+    volumes:
+      - ./chat-service:/app/chat-service
+      - /app/chat-service/node_modules
 
 volumes:
   postgres_data:

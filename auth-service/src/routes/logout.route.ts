@@ -1,5 +1,5 @@
 import { Express,Router } from "express";
-import { logoutController } from "../controllers/logout.controller";
+import { logoutController } from "../controllers/logout.controller.js";
 
 
 const router =  Router();

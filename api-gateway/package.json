@@ -2,7 +2,7 @@
   "name": "api-gateway",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
@@ -14,16 +14,18 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.2.0",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "cors": "^2.8.6",
+    "auth-sdk": "file:../auth-sdk",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "http-proxy-middleware": "^4.2.0"
+    "express-rate-limit": "^8.7.5",
+    "http-proxy-middleware": "^4.2.0",
+    "rate-limit-redis": "^6.0.2",
+    "redis": "^6.4.0"
   }
 }

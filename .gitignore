@@ -1,6 +1,8 @@
 node_modules
 .env
 .env.*
+# the examples ARE committed: they tell a new machine which variables each service needs
+!.env.example
 secrets/
 dist
 build

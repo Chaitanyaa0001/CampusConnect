@@ -1,6 +1,6 @@
-import { prisma } from "../lib/prisma";
-import { hashToken } from "../utils/hashPass";
-import { AppError } from "../error/AppError";
+import { prisma } from "../lib/prisma.js";
+import { hashToken } from "../utils/hashPass.js";
+import { AppError } from "../error/AppError.js";
 import { ROUTING_KEY } from "events-sdk";
 
 export const verifyEmailService = async (token: string) => {

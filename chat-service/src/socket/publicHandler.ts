@@ -2,8 +2,8 @@ import type { Socket } from "socket.io";
 import { z } from "zod";
 import { publicSendSchema } from "../validator/chat.validator.js";
 import { sendPublicService } from "../services/sendPublic.service.js";
-import { toPublicDto } from "../services/messageDto.js";
-import { onEvent, PUBLIC_ROOM } from "./helpers.js";
+import { toPublicDto } from "../types/messageDto.js";
+import { onEvent, PUBLIC_ROOM } from "./helper.js";
 
 export const registerPublicHandlers = (socket: Socket) => {
   // Only sockets that joined the room get public messages, so users who are not on the

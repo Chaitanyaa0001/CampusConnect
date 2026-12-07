@@ -1,6 +1,6 @@
 import crypto from "crypto";
-import { prisma } from "../lib/prisma";
-import { hashToken } from "../utils/hashPass";
+import { prisma } from "../lib/prisma.js";
+import { hashToken } from "../utils/hashPass.js";
 
 export const resendVerificationService = async (email: string) => {
   const user = await prisma.user.findUnique({ where: { email } });
