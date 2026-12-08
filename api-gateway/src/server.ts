@@ -1,4 +1,5 @@
 import http from "node:http";
+import { Request,Response } from "express";
 import type { Socket } from "node:net";
 import { env } from "./config/env.config.js";
 import { closeRateLimitStore } from "./middleware/rateLimit.js";
@@ -10,7 +11,7 @@ const server = http.createServer(app);
 
 // WebSocket upgrades never pass through Express: hand them to the proxy of the route that owns the path.
 // Today that is only chat (/api/v1/chat/socket.io). Anything else is refused.
-server.on("upgrade", (req, socket, head) => {
+server.on("upgrade", (req: Request, socket: Socket, head: Buffer) => {
   const pathname = new URL(req.url ?? "/", "http://gateway").pathname;
   const hit = proxies.find(({ route }) => route.ws && matches(route, pathname));
   if (!hit) {

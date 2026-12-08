@@ -141,6 +141,15 @@ Details worth knowing:
 - Sign-in is refused (`403`) until the email is verified.
 - The profile and the chat user appear a moment **after** verification, because they travel as an event. In practice this takes well under a second.
 
+**Life of the outbox row written at verification**
+
+1. Verification saves two things in one transaction: the user becomes verified, and an `OutboxEvent` row is inserted with the user's id, email and username.
+2. The relay (every second) publishes the row to RabbitMQ and stamps `publishedAt`. If RabbitMQ is down it records the error and tries again on the next round, up to 10 attempts.
+3. The hourly cleanup deletes published rows older than 24 hours. So the row is a short-lived delivery record, not a second copy of the user.
+4. A row that failed 10 times is kept, unpublished, so the event is never silently lost. It needs a person to look at it (reset `attempts` to 0 to retry).
+
+The signup email is the one event that does **not** use the outbox: it is published directly. If RabbitMQ is down at that moment the signup still succeeds and the user asks for the email again with resend-verification. A late email would be useless anyway, because the token expires in 15 minutes.
+
 ### 4.2 An authenticated request (example: post a ride)
 
 1. Client sends `POST /api/v1/carpool` with `Authorization: Bearer <accessToken>` to the gateway.
@@ -304,3 +313,124 @@ Not yet tested: sign-up with a real email end to end (it sends a real email thro
 - The gateway's rate limit does not cover WebSocket messages; chat has its own per-event limits.
 - Port 3000 is used by the auth service and is also the default of the frontend dev server; run the frontend on another port.
 - The profile has no "update bio" route yet (only read and photo upload).
+
+---
+
+## 9. Tech stack
+
+| Area | Choice |
+|---|---|
+| Language and runtime | TypeScript on Node.js 22 |
+| Web framework | Express 5 |
+| Database | PostgreSQL 15, one database per service, accessed with Prisma 7 |
+| Messaging | RabbitMQ (topic exchange, retry queues, dead-letter queues) |
+| Real time | Socket.IO 4 (websocket transport only) |
+| Cache / counters | Redis 7 (gateway rate limit) |
+| Auth | JWT signed with RS256, public keys published as JWKS; bcrypt for passwords |
+| Validation | Zod on every body, query and URL parameter |
+| Gateway | Express + http-proxy-middleware |
+| Email and images | Brevo (email), Cloudinary (images) |
+| Packaging | Docker, Docker Compose, pnpm |
+
+## 10. Security measures in one place
+
+| Risk | What the code does |
+|---|---|
+| Stolen database | Passwords are bcrypt hashes (cost 12). Refresh tokens and verification tokens are stored only as SHA-256 hashes. |
+| Forged tokens | Access tokens are signed with a private key that only the auth service has. Everyone else verifies with the public key, and only accepts RS256. |
+| Stolen refresh token | Each refresh token works once (rotation). Reuse of an old one ends every session of that user. The cookie is HttpOnly, `sameSite: strict`, and HTTPS-only in production. |
+| Finding out who has an account | Sign-in gives the same answer and takes the same time whether or not the email exists. Resend-verification always gives the same answer. |
+| Acting as another user | The owner of a ride, item, project or message always comes from the verified token, never from the request body. Unknown body fields are dropped. |
+| Guessing other people's ids | Deleting something that is not yours answers `404`, the same as "does not exist". |
+| Floods and brute force | Gateway: 300 requests per minute per user. Auth: 10 attempts per 15 minutes. Posting: 10 per hour per user. Chat: per-event limits and at most 5 sockets per user. |
+| Bad uploads | File type is checked from the real bytes, not the declared type; 2 MB limit; images are stored on Cloudinary, not on the server. |
+| Bad input | Zod validation on every route; JSON bodies limited to 10 KB; `helmet` security headers. |
+| Cross-site requests | CORS allow-list in production; socket auth uses a token in the handshake, not a cookie. |
+
+## 11. Design decisions and their trade-offs
+
+| Decision | Why | What it costs |
+|---|---|---|
+| Separate services instead of one application | Each feature can be changed, deployed and scaled alone; a crash in chat does not stop carpool. | More moving parts: a broker, a gateway, six databases to migrate. For a small team a single application would be simpler. |
+| One database per service | No service can break another by changing a table; ownership of data is clear. | No joins across services. Data that two services need (username) is copied through events. |
+| Events through RabbitMQ instead of HTTP calls between services | The sender does not wait for, or depend on, the receiver being up. | Data is consistent a moment later, not instantly (the profile counter updates about a second after a post). |
+| Outbox pattern | A database write and its event can never get out of step, even if the service or RabbitMQ crashes. | One extra table and a background loop per service; events are delivered at least once, so receivers must handle duplicates. |
+| Receivers remember processed event ids | Makes "at least once" delivery safe: a repeated event changes nothing. | A table that has to be cleaned up (done hourly). |
+| Token verified by each service with a public key | No network call to the auth service per request; services keep working if auth is briefly down. | A token cannot be cancelled before it expires, which is why it only lives 15 minutes. |
+| Token checked at the gateway **and** in the service | The gateway stops junk early; each service is still safe on its own. | The signature is verified twice per request (cheap: a local check). |
+| Global limit at the gateway, business limits in services | The gateway protects everything; the service knows what "10 rides per hour" means. | Limits live in two places. |
+| Chat sends over sockets, reads history over REST | Sending needs to be live; history is ordinary paginated data that is easier to cache and test over HTTP. | Two interfaces to maintain. |
+| Client-generated message id (`clientMsgId`) | A retry on a bad connection cannot create a duplicate message. | The client has to generate and keep the id. |
+| Websocket-only transport | No sticky sessions needed at the load balancer. | Clients on networks that block WebSockets cannot connect. |
+
+## 12. How it would run in production
+
+```
+Browser → load balancer / nginx (HTTPS) → api-gateway → services → managed Postgres, RabbitMQ, Redis
+```
+
+- **Load balancer or nginx**: holds the HTTPS certificate and spreads traffic over gateway copies. It knows nothing about the application.
+- **api-gateway**: knows the API. Checks tokens, applies the rate limit, routes by path. Set `TRUST_PROXY=1` behind the load balancer.
+- **Services**: only reachable on the private network. Each applies its migrations on start, then runs the compiled build.
+- **Postgres**: a managed instance with the six databases, automatic backups, and `sslmode=require` in each `DATABASE_URL`. Running the production database in a container on one server risks losing data with that server.
+- **Development is unchanged**: everything in Docker Compose.
+
+What can run as several copies today: the gateway (counters are in Redis) and every REST service (they keep no state in memory; the outbox relay uses row locks so copies do not send the same event twice). Chat needs the Socket.IO Redis adapter first.
+
+## 13. For interviews
+
+### The 60-second explanation
+
+"CampusConnect is a campus platform: carpooling, lost and found, project teams and chat. I built the backend as six Node.js and TypeScript services behind an API gateway. Each service owns its own Postgres database. The gateway verifies the JWT, applies a Redis-backed rate limit and routes the request. Services never call each other directly; they publish events to RabbitMQ. To make sure an event is never lost, every write that matters uses the outbox pattern: the data and the event are saved in one transaction and a relay publishes it afterwards. Receivers are idempotent, so a repeated event is harmless. Chat uses Socket.IO for live messages and REST for history. Everything runs with Docker Compose, and migrations are applied automatically on start."
+
+### Questions you are likely to get
+
+**Why microservices for a project this size?**
+Honest answer: a single application would have been simpler. I chose services to learn and demonstrate the patterns that matter at scale (service boundaries, async messaging, independent data). The boundaries follow real features, so each one could be owned and scaled separately.
+
+**What happens if RabbitMQ goes down?**
+Requests still succeed. The event stays in the service's outbox table and the relay sends it when RabbitMQ is back. Nothing is lost; counters just update later.
+
+**What happens if a receiver is down?**
+The message waits in its queue. When the service returns it processes the backlog. A handler that keeps failing is retried 5 times with a delay, then moved to a dead-letter queue for inspection.
+
+**How do you avoid processing an event twice?**
+The outbox row id is the event id. The user service inserts that id into a `ProcessedEvent` table in the same transaction as the work; if the insert finds the id already there, the work is skipped.
+
+**Why the outbox instead of just publishing after saving?**
+Between "saved" and "published" the process can crash, or RabbitMQ can be unreachable. Then the data exists and nobody was told. Saving both in one transaction removes that gap.
+
+**How does a service know a token is valid without calling auth?**
+The auth service signs with a private key and publishes the public key at a JWKS endpoint. The SDK caches that key and verifies the signature locally. It also keeps the last good key, so a short auth outage does not log everyone out.
+
+**How do you log a user out if tokens cannot be cancelled?**
+Logout deletes the refresh-token session, so no new access token can be issued. The current access token dies within 15 minutes. The SDK has a hook for a denylist if instant cancellation were needed.
+
+**Why check the token in both the gateway and the services?**
+Defence in depth. The gateway filters early; the services do not have to trust the network or a header added by the gateway.
+
+**How does data stay consistent across databases without transactions?**
+It is eventually consistent. Each service is correct within its own database immediately; other services catch up through events, usually within a second. The design accepts that a profile counter may be briefly behind.
+
+**How would you scale chat?**
+Add the Socket.IO Redis adapter so a message sent on one copy reaches sockets on another, and move the per-user socket limits to Redis. Because the transport is websocket-only, no sticky sessions are needed.
+
+**How do you prevent duplicate chat messages?**
+The client sends a `clientMsgId`. There is a unique index on conversation, sender and that id, so a retry returns the already-saved message.
+
+**What would you improve next?**
+Automated tests and a CI pipeline, metrics and dashboards (Prometheus and Grafana), alerting on stuck outbox rows and dead-letter queues, the chat Redis adapter, and running migrations as a separate deploy step.
+
+### Numbers worth remembering
+
+| Thing | Value |
+|---|---|
+| Access token lifetime | 15 minutes |
+| Refresh token lifetime | 7 days, single use |
+| Verification token lifetime | 15 minutes |
+| Gateway rate limit | 300 requests per minute per user |
+| Auth attempts | 10 per 15 minutes |
+| Event retries before dead-letter | 5 |
+| Outbox publish attempts | 10 |
+| Public chat messages kept | 3 days |
+| Sockets per user | 5 |

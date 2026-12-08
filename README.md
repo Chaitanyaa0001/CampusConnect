@@ -136,3 +136,6 @@ docker compose up --build
 | Rebuild after changing dependencies | `docker compose up -d --build -V <service>` |
 | Create a migration after changing a Prisma schema | `docker compose exec <service> pnpm prisma migrate dev --name <what_changed>` |
 | RabbitMQ dashboard | `http://localhost:15672` (guest / guest) |
+
+
+Make IP address authtize while deployment !

@@ -10,7 +10,7 @@ import { startOutboxRelay } from "./jobs/relay.js";
 async function startServer() {
   try {
     await prisma.$connect();
-    console.log("Connected to the database successfully.");
+    // console.log("Connected to the database successfully."); 
 
     await connectRabbitMQ(env.RABBITMQ_URL);
     await startConsumer(); // ONCE
