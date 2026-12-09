@@ -5,8 +5,7 @@ import { matches, routes } from "./routes.js";
 import type { Route } from "./routes.js";
 import { sendJson } from "./respond.js";
 
-const isHttpResponse = (res: ServerResponse | Socket): res is ServerResponse =>
-  typeof (res as ServerResponse).writeHead === "function";
+const isHttpResponse = (res: ServerResponse | Socket): res is ServerResponse =>typeof (res as ServerResponse).writeHead === "function";
 
 const createProxy = (route: Route) =>
   createProxyMiddleware<IncomingMessage, ServerResponse>({
